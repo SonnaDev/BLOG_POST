@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles.css">
+    <title>BLOG POST PROJECT</title>
+</head>
+
+<body>
+    <div class="container">
+        <h1>BLOG POST</h1>
+        <div class="filter">
+            <div class="filter-group">
+                <label for="">Filtra Utente:</label>
+                <select name="" id="userfilter">
+                    <option value="">Tutti</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label for="">Per pagina</label>
+                <select name="" id="select-page">
+                    <option value="5">5</option>
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                </select>
+                <div class="page-btn" id="page-filter"></div>
+            </div>
+        </div>
+        <div class="post-box" id="post-list"></div>
+
+        <div class="items">
+            <div class="contents-items">
+                <button class="close-btn" onclick="closeContents()">&times,</button>
+                <div class="contentsBody"></div>
+            </div>
+        </div>
+
+    </div>
+
+
+
+
+
+
+    <script src="Index.js"></script>
+</body>
+
+</html>
