@@ -1,17 +1,26 @@
-// 1. DEFINIZIONE DELLE VARIABILI
+// 1. DEFINIZIONE DELLE VARIABILI (DOM e Stato)
 let allPosts = [];
 let allUsers = {};
 let currentPage = 1;
 
-const userFilter = document.getElementById('userfilter');       
-const pageSelect = document.getElementById('select-page');      
-const postList = document.getElementById('post-list');          
-const paginationControls = document.getElementById('page-filter'); 
-const modal = document.querySelector('.items');                 
-const modalBody = document.querySelector('.contentsBody');      
 
-// 2. INIZIALIZZAZIONE DATI
-async function post() {
+const userFilter = document.getElementById('userfilter');
+const pageSelect = document.getElementById('select-page');
+const postList = document.getElementById('post-list');
+const paginationControls = document.getElementById('page-filter');
+
+// Riferimenti Modale
+const modal = document.querySelector('.items');
+const modalBody = document.querySelector('.contentsBody');
+
+// Riferimenti Ricerca e Loader
+const searchEl = document.getElementById('search-el');
+const searchBtn = document.getElementById('search-btn');
+const getStatus = document.getElementById('search-status');
+const loader = document.getElementById('loader');
+
+// 2. INIZIALIZZAZIONE DATI (Caricamento Post e Utenti)
+async function initApp() {
     try {
         const [userRes, postsRes] = await Promise.all([
             fetch('https://jsonplaceholder.typicode.com/users'),
@@ -30,43 +39,102 @@ async function post() {
             userFilter.appendChild(option);
         });
 
-        render(); // 
+        render(); 
     } catch (error) {
-        console.error("Errore nel caricamento dei dati:", error);
-        postList.innerHTML = "<p>Errore nel caricamento del blog.</p>";
+        console.error("Errore nel caricamento:", error);
+        postList.innerHTML = "<p>Impossibile caricare i post. Riprova più tardi.</p>";
     }
 }
 
-// 3. LOGICA DI RENDERING 
+// 3. LOGICA DI RICERCA
+async function handleSearch() {
+    const query = searchEl.value.trim();
+
+    
+    getStatus.innerHTML = '';
+
+    
+    if (query === "") {
+        getStatus.innerHTML = "<p style='color:red'>Il campo di ricerca è obbligatorio.</p>";
+        return;
+    }
+    if (query.length < 3) {
+        getStatus.innerHTML = "<p style='color:red'>Inserire almeno 3 caratteri.</p>";
+        return;
+    }
+
+    
+    postList.innerHTML = ''; 
+    loader.style.display = 'block';
+    searchBtn.disabled = true;
+
+    try {
+        // Simulazione ritardo Backend (1000ms - 4000ms)
+        const delay = Math.floor(Math.random() * 3001) + 1000;
+        await new Promise(resolve => setTimeout(resolve, delay));
+
+        
+        const randomFail = Math.floor(Math.random() * 10) + 1;
+        if (randomFail === 1) {
+            throw new Error("SERVER_ERROR");
+        }
+
+        // Filtro logico sui dati caricati (Titolo o Body)
+        const filtered = allPosts.filter(p =>
+            p.title.toLowerCase().includes(query.toLowerCase()) ||
+            p.body.toLowerCase().includes(query.toLowerCase())
+        );
+
+        if (filtered.length === 0) {
+            getStatus.innerHTML = "<p>Nessun risultato trovato per questa ricerca.</p>";
+        } else {
+            displayResults(filtered); 
+        }
+
+    } catch (error) {
+        if (error.message === "SERVER_ERROR") {
+            getStatus.innerHTML = `
+                <p style='color:red'>Errore temporaneo del server (500).</p>
+                <button onclick="handleSearch()">Riprova</button>
+            `;
+        }
+    } finally {
+        loader.style.display = 'none';
+        searchBtn.disabled = false;
+    }
+}
+
+// 4. LOGICA DI RENDERING
 function render() {
     const selectedUserId = userFilter.value;
     const itemsPerPage = parseInt(pageSelect.value);
 
-    // Filtro per utente
     let filteredPosts = selectedUserId 
         ? allPosts.filter(post => post.userId == selectedUserId) 
         : allPosts;
 
-    // Calcolo paginazione
     const totalPages = Math.ceil(filteredPosts.length / itemsPerPage);
     if (currentPage > totalPages) currentPage = 1;
 
     const start = (currentPage - 1) * itemsPerPage;
     const paginatedPosts = filteredPosts.slice(start, start + itemsPerPage);
 
-    // Generazione HTML dei post
-    postList.innerHTML = paginatedPosts.map(post => `
-        <div class="post-card" onclick="openDetails(${post.id})">
-            <h3>${post.title}</h3>
-            <p class="author">Autore: ${allUsers[post.userId] || 'Sconosciuto'}</p>
-            <p class="preview">${post.body.substring(0, 20)}...</p>
-        </div>
-    `).join('');
-
+    displayResults(paginatedPosts);
     renderPagination(totalPages);
 }
 
-// 4. RENDERING BOTTONI PAGINAZIONE
+
+function displayResults(posts) {
+    postList.innerHTML = posts.map(p => `
+        <div class="post-card" onclick="openDetails(${p.id})">
+            <h3>${p.title}</h3>
+            <p class="author">Autore: ${allUsers[p.userId] || 'Sconosciuto'}</p>
+            <p class="preview">${p.body.substring(0, 20)}...</p>
+        </div>
+    `).join('');
+}
+
+// 5. RENDERING CONTROLLI PAGINAZIONE
 function renderPagination(totalPages) {
     paginationControls.innerHTML = `
         <button onclick="changePage(-1)" ${currentPage === 1 ? 'disabled' : ''}>Indietro</button>
@@ -75,9 +143,9 @@ function renderPagination(totalPages) {
     `;
 }
 
-// 5. DETTAGLIO POST E COMMENTI (Modale)
+// 6. DETTAGLIO POST E COMMENTI
 async function openDetails(postId) {
-    modal.style.display = 'flex'; // Assicurati che nel CSS .items sia display: none inizialmente
+    modal.style.display = 'flex';
     modalBody.innerHTML = '<p>Caricamento contenuti...</p>';
 
     try {
@@ -90,35 +158,30 @@ async function openDetails(postId) {
         const comments = await commentsRes.json();
 
         modalBody.innerHTML = `
-            <h2 style="margin-top:0">${post.title}</h2>
-            <p style="margin-bottom:20px">${post.body}</p>
+            <h2>${post.title}</h2>
+            <p>${post.body}</p>
             <hr>
             <h3>Commenti (${comments.length})</h3>
-            <div class="comments-list">
-                ${comments.map(c => `
-                    <div style="background:#f4f4f4; padding:10px; margin-bottom:10px; border-radius:4px;">
-                        <small><strong>${c.email}</strong></small>
-                        <p style="margin:5px 0 0 0; font-size:0.9rem;">${c.body}</p>
-                    </div>
-                `).join('')}
-            </div>
+            ${comments.map(c => `
+                <div class="comment">
+                    <strong>${c.email}</strong>
+                    <p>${c.body}</p>
+                </div>
+            `).join('')}
         `;
     } catch (error) {
         modalBody.innerHTML = '<p>Errore nel caricamento dei dettagli.</p>';
     }
 }
 
-// 6. FUNZIONI DI SUPPORTO
-function closeContents() {
-    modal.style.display = 'none';
-}
+// 7. FUNZIONI DI  LISTENERS
+function closeContents() { modal.style.display = 'none'; }
 
 function changePage(step) {
     currentPage += step;
     render();
 }
 
-// Event Listeners per i cambiamenti dei filtri
 userFilter.addEventListener('change', () => {
     currentPage = 1;
     render();
@@ -129,5 +192,7 @@ pageSelect.addEventListener('change', () => {
     render();
 });
 
-// Avvio del progetto
-post();
+searchBtn.addEventListener('click', handleSearch);
+
+// Avvio applicazione
+initApp();

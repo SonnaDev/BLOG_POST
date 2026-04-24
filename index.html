@@ -11,16 +11,24 @@
 <body>
     <div class="container">
         <h1>BLOG POST</h1>
+
+        <div class="search">
+            <input type="text" id="search-el" placeholder="Cerca nel titolo o nel body...">
+            <button id="search-btn">Cerca</button>
+        </div>
+        <div class="search-box" id="search-status"></div>
+        <div id="loader" class="loader" style="display: none;">Caricamento in corso...</div>
+
         <div class="filter">
             <div class="filter-group">
-                <label for="">Filtra Utente:</label>
-                <select name="" id="userfilter">
+                <label for="userfilter">Filtra Utente:</label>
+                <select id="userfilter">
                     <option value="">Tutti</option>
                 </select>
             </div>
             <div class="filter-group">
-                <label for="">Per pagina</label>
-                <select name="" id="select-page">
+                <label for="select-page">Per pagina</label>
+                <select id="select-page">
                     <option value="5">5</option>
                     <option value="10">10</option>
                     <option value="20">20</option>
@@ -28,21 +36,17 @@
                 <div class="page-btn" id="page-filter"></div>
             </div>
         </div>
+
         <div class="post-box" id="post-list"></div>
 
         <div class="items">
             <div class="contents-items">
-                <button class="close-btn" onclick="closeContents()">&times,</button>
+                <button class="close-btn" onclick="closeContents()">&times;</button>
                 <div class="contentsBody"></div>
             </div>
         </div>
 
     </div>
-
-
-
-
-
 
     <script src="Index.js"></script>
 </body>
